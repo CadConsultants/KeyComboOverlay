@@ -1,0 +1,19 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!--
+    Builds an MSI from an already-published KeyComboOverlay.exe. One MSI per architecture.
+    Normally run through ..\publish.ps1 -Msi, which publishes first and passes these properties:
+      Platform        x64 | x86 | arm64
+      AppPublishDir   folder holding the published KeyComboOverlay.exe
+      ProductVersion  e.g. 1.0.0 (taken from KeyComboOverlay.csproj)
+    WiX is restored from NuGet like any package: nothing to install.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <AppPublishDir Condition="'$(AppPublishDir)' == ''">..\artifacts\publish\win-$(Platform)\</AppPublishDir>
+    <DefineConstants>AppPublishDir=$(AppPublishDir);ProductVersion=$(ProductVersion);AppIcon=..\KeyComboOverlay\app.ico</DefineConstants>
+  </PropertyGroup>
+
+</Project>

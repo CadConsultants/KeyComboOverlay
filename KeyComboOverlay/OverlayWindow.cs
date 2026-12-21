@@ -8,20 +8,12 @@ namespace KeyComboOverlay;
 /// </summary>
 internal sealed class OverlayWindow : Form
 {
-    private sealed class Item
-    {
-        public required string[] Keys { get; init; }
-        public int Count { get; set; } = 1;
-        public bool Same(string[] other) => Keys.SequenceEqual(other);
-    }
-
     private enum Phase { Idle, FadeIn, Hold, FadeOut }
 
-    private readonly List<Item> _queue = new();
+    private readonly DisplayQueue _queue = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     private readonly Stopwatch _clock = new();
     private AppSettings _settings;
-    private Item? _current;
     private Phase _phase = Phase.Idle;
     private float _alpha;
 
@@ -63,33 +55,30 @@ internal sealed class OverlayWindow : Form
     public void ApplySettings(AppSettings s)
     {
         _settings = s;
-        while (_queue.Count > s.MaxQueueLength) _queue.RemoveAt(0);
-        if (_current != null) { RenderCurrent(); Push(); }
+        _queue.Trim(s.MaxQueueLength);
+        if (_queue.Current != null) { RenderCurrent(); Push(); }
     }
 
     /// <summary>Add a combination to the display queue. Must be called on the UI thread.</summary>
     public void Enqueue(string[] keys)
     {
-        if (_settings.CollapseRepeats)
+        switch (_queue.Enqueue(keys, _settings.CollapseRepeats, _settings.MaxQueueLength))
         {
-            if (_queue.Count > 0 && _queue[^1].Same(keys)) { _queue[^1].Count++; return; }
-            if (_queue.Count == 0 && _current != null && _phase != Phase.Idle && _current.Same(keys))
-            {
-                _current.Count++;
+            case DisplayQueue.EnqueueResult.CollapsedIntoCurrent:
+                // Same combination again while it is on screen: bump the counter and restart its time.
+                Log.Write("collapse " + _queue.Current);
                 RenderCurrent();
                 _phase = Phase.Hold;
                 _alpha = 1;
                 _clock.Restart();
                 Push();
-                return;
-            }
+                break;
+
+            case DisplayQueue.EnqueueResult.Queued:
+                if (_phase == Phase.Idle) ShowNext(fromVisible: false);
+                else if (_phase == Phase.FadeOut) ShowNext(fromVisible: true); // don't make the new one wait for a fade
+                break;
         }
-
-        _queue.Add(new Item { Keys = keys });
-        while (_queue.Count > _settings.MaxQueueLength) _queue.RemoveAt(0);
-
-        if (_phase == Phase.Idle) ShowNext(fromVisible: false);
-        else if (_phase == Phase.FadeOut) ShowNext(fromVisible: true); // don't make the new one wait for a fade
     }
 
     public void ClearQueue()
@@ -100,8 +89,8 @@ internal sealed class OverlayWindow : Form
 
     private void ShowNext(bool fromVisible)
     {
-        _current = _queue[0];
-        _queue.RemoveAt(0);
+        if (_queue.TakeNext() is not { } item) { HideNow(); return; }
+        Log.Write("show " + item);
         RenderCurrent();
 
         if (!fromVisible && _settings.FadeInMs > 0) { _phase = Phase.FadeIn; _alpha = 0; }
@@ -127,7 +116,7 @@ internal sealed class OverlayWindow : Form
 
             case Phase.Hold:
                 if (t < _settings.DisplayDurationMs) break;
-                if (_queue.Count > 0) ShowNext(fromVisible: true);
+                if (_queue.PendingCount > 0) ShowNext(fromVisible: true);
                 else if (_settings.FadeOutMs > 0) { _phase = Phase.FadeOut; _clock.Restart(); }
                 else HideNow();
                 break;
@@ -136,7 +125,7 @@ internal sealed class OverlayWindow : Form
                 _alpha = (float)Math.Max(0, 1 - t / Math.Max(1, _settings.FadeOutMs));
                 if (_alpha <= 0)
                 {
-                    if (_queue.Count > 0) ShowNext(fromVisible: false);
+                    if (_queue.PendingCount > 0) ShowNext(fromVisible: false);
                     else HideNow();
                 }
                 else Push();
@@ -151,22 +140,23 @@ internal sealed class OverlayWindow : Form
     private void HideNow()
     {
         _timer.Stop();
+        if (_phase != Phase.Idle) Log.Write("hide");
         _phase = Phase.Idle;
-        _current = null;
+        _queue.ClearCurrent();
         Native.ShowWindow(Handle, Native.SW_HIDE);
     }
 
     private void RenderCurrent()
     {
-        if (_current == null) return;
+        if (_queue.Current is not { } current) return;
         var screen = PickScreen();
         float scale = Native.GetScaleForScreen(screen);
 
-        using var bmp = ComboRenderer.Render(_current.Keys, _current.Count, _settings, scale);
+        using var bmp = ComboRenderer.Render(current.Keys, current.Count, _settings, scale);
         FreeBitmap();
         _hBitmap = bmp.GetHbitmap(Color.FromArgb(0)); // premultiplied DIB for UpdateLayeredWindow
         _bmpSize = bmp.Size;
-        _location = ComputeLocation(screen.WorkingArea, _bmpSize, scale);
+        _location = ComputeLocation(_settings, screen.WorkingArea, _bmpSize, scale);
     }
 
     private Screen PickScreen()
@@ -182,14 +172,15 @@ internal sealed class OverlayWindow : Form
         return Screen.PrimaryScreen ?? Screen.AllScreens[0];
     }
 
-    private Point ComputeLocation(Rectangle area, Size size, float scale)
+    /// <summary>Top-left corner of the overlay inside <paramref name="area"/> (a monitor's working area).</summary>
+    internal static Point ComputeLocation(AppSettings settings, Rectangle area, Size size, float scale)
     {
-        int margin = (int)(_settings.Margin * scale);
+        int margin = (int)(settings.Margin * scale);
         int left = area.Left + margin, right = area.Right - margin - size.Width;
         int top = area.Top + margin, bottom = area.Bottom - margin - size.Height;
         int cx = area.Left + (area.Width - size.Width) / 2, cy = area.Top + (area.Height - size.Height) / 2;
 
-        var (x, y) = _settings.Anchor switch
+        var (x, y) = settings.Anchor switch
         {
             ScreenAnchor.TopLeft => (left, top),
             ScreenAnchor.TopCenter => (cx, top),
@@ -201,7 +192,7 @@ internal sealed class OverlayWindow : Form
             ScreenAnchor.BottomRight => (right, bottom),
             _ => (cx, bottom),
         };
-        return new Point(x + (int)(_settings.OffsetX * scale), y + (int)(_settings.OffsetY * scale));
+        return new Point(x + (int)(settings.OffsetX * scale), y + (int)(settings.OffsetY * scale));
     }
 
     /// <summary>Copies the current bitmap to the layered window with the current alpha.</summary>
