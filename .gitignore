@@ -1,0 +1,22 @@
+# Build output
+bin/
+obj/
+publish/
+publish-standalone/
+
+# Visual Studio / Rider / VS Code user state
+.vs/
+.idea/
+*.user
+*.suo
+*.rsuser
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Misc
+*.log
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,7 @@
+# Normalise line endings in the repo; check out with Windows line endings.
+* text=auto eol=crlf
+
+*.png binary
+*.ico binary
+*.exe binary
+*.dll binary

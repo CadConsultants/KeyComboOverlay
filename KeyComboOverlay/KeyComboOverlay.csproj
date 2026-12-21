@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>KeyComboOverlay</AssemblyName>
+    <RootNamespace>KeyComboOverlay</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>Key Combo Overlay</Product>
+  </PropertyGroup>
+
+</Project>
