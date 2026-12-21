@@ -82,7 +82,7 @@ You need the .NET 10 SDK (or later). For development, `dotnet build KeyComboOver
 | `artifacts\publish\win-x86\KeyComboOverlay.exe` | 32-bit Windows 10 only |
 | `artifacts\msi\KeyComboOverlay-<version>-<arch>.msi` | An installer for each of the above |
 
-* **Self-contained by default.** The exes include .NET, so they run on any Windows 10/11 PC of that architecture with nothing else installed. Each is about 45 MB, and each MSI about 40 MB. Add `-FrameworkDependent` for small (~0.2 MB) exes that need the .NET 9 Desktop Runtime installed. The MSIs don't check for that runtime.
+* **Self-contained by default.** The exes include .NET, so they run on any Windows 10/11 PC of that architecture with nothing else installed. Each is about 45 MB, and each MSI about 40 MB. Add `-FrameworkDependent` for small (~0.2 MB) exes that need the .NET 10 Desktop Runtime installed. The MSIs don't check for that runtime.
 * `-Architectures x64,arm64` builds only the ones you list. `-Test` runs the unit tests first.
 * **Which one do people need?** The x64 build works on all 64-bit Windows, and through emulation on ARM PCs as well. A 64-bit keyboard hook also sees keys typed into 32-bit apps. The ARM64 build is the native, faster option on ARM PCs. The x86 build is only for 32-bit Windows 10.
 

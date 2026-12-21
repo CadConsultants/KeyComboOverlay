@@ -8,7 +8,7 @@
 
     By default the exes are self-contained: they run on any Windows 10/11 PC of that architecture
     without .NET installed (about 50-70 MB each). -FrameworkDependent makes small exes (~0.2 MB)
-    that need the .NET 9 Desktop Runtime of the matching architecture on the target PC.
+    that need the .NET 10 Desktop Runtime of the matching architecture on the target PC.
 
     The version comes from <Version> in KeyComboOverlay\KeyComboOverlay.csproj.
 
@@ -29,7 +29,7 @@ param(
     [ValidateSet('x64', 'x86', 'arm64')]
     [string[]] $Architectures = @('x64', 'x86', 'arm64'),
 
-    # Small exes that need the .NET 9 Desktop Runtime on the target PC.
+    # Small exes that need the .NET 10 Desktop Runtime on the target PC.
     [switch] $FrameworkDependent,
 
     # Also build an MSI installer per architecture.
@@ -60,7 +60,7 @@ if (-not $version) { throw "Could not read <Version> from $appProject" }
 $kind = if ($FrameworkDependent) { 'framework-dependent' } else { 'self-contained' }
 Write-Host "Key Combo Overlay ${version}: $kind, $($Architectures -join ', ')$(if ($Msi) { ', with MSIs' })" -ForegroundColor Cyan
 if ($Msi -and $FrameworkDependent) {
-    Write-Warning 'These MSIs will install an exe that needs the .NET 9 Desktop Runtime; the installer does not check for it.'
+    Write-Warning 'These MSIs will install an exe that needs the .NET 10 Desktop Runtime; the installer does not check for it.'
 }
 
 if ($Test) {
