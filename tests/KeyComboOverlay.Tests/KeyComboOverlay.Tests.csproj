@@ -3,7 +3,7 @@
   <!-- Unit tests: pure logic, no keyboard hook, no windows on screen. Safe to run anywhere (CI included). -->
 
   <PropertyGroup>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

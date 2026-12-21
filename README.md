@@ -65,7 +65,7 @@ In the settings window, the color picker only picks opaque colors. To make a col
 
 ## Building
 
-You need the .NET 9 SDK (or later). For development, `dotnet build KeyComboOverlay.sln` builds the app and the tests.
+You need the .NET 10 SDK (or later). For development, `dotnet build KeyComboOverlay.sln` builds the app and the tests.
 
 ### Release builds and installers
 
