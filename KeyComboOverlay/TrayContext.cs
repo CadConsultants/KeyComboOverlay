@@ -75,10 +75,11 @@ internal sealed class TrayContext : ApplicationContext
             return;
         }
         Started = true;
+        Log.Write($"started settings={AppSettings.FilePath}");
 
         if (loadError != null)
             MessageBox.Show(loadError, "Key Combo Overlay", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        else
+        else if (AppSettings.SettingsPathOverride == null) // no welcome balloon for test instances
             _tray.ShowBalloonTip(2500, "Key Combo Overlay", "Running. Right-click the tray icon for settings.", ToolTipIcon.Info);
     }
 

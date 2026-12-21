@@ -25,6 +25,7 @@ internal sealed class ComboDetector
     private volatile Options _options = new(new HashSet<uint>(), false, false);
     private volatile bool _paused;
 
+    private readonly Func<uint, bool> _isPhysicallyDown;
     private readonly HashSet<uint> _down = new();
     private Mods _held;
     private Mods _seenSinceIdle;
@@ -32,6 +33,13 @@ internal sealed class ComboDetector
 
     /// <summary>Raised on the hook thread with the key names to display.</summary>
     public Action<string[]>? ComboDetected;
+
+    /// <param name="isPhysicallyDown">
+    /// Asks Windows whether a key is really down, used to recover from lost key-up events.
+    /// Tests pass their own; the default asks GetAsyncKeyState.
+    /// </param>
+    public ComboDetector(Func<uint, bool>? isPhysicallyDown = null) =>
+        _isPhysicallyDown = isPhysicallyDown ?? (vk => (Native.GetAsyncKeyState((int)vk) & 0x8000) != 0);
 
     public bool Paused { get => _paused; set => _paused = value; }
 
@@ -104,7 +112,7 @@ internal sealed class ComboDetector
         if (_down.Count <= 1) return;
         List<uint>? stale = null;
         foreach (var k in _down)
-            if (k != currentVk && (Native.GetAsyncKeyState((int)k) & 0x8000) == 0)
+            if (k != currentVk && !_isPhysicallyDown(k))
                 (stale ??= new()).Add(k);
         if (stale == null) return;
 

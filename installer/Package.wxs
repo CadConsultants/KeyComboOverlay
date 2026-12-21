@@ -1,0 +1,53 @@
+<!--
+  Key Combo Overlay MSI (WiX v5 schema).
+
+  * Per-machine install into Program Files ("Program Files (x86)" for the x86 package), plus a
+    Start menu shortcut. Needs admin rights to install.
+  * UpgradeCode must NEVER change: it is how Windows recognises later versions as upgrades of this
+    product. Installing a newer version removes the older one (any architecture) automatically.
+    Raise <Version> in KeyComboOverlay.csproj for each release; installing an older version over a
+    newer one is refused.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Key Combo Overlay"
+           Manufacturer="CAD Consultants"
+           Version="$(ProductVersion)"
+           UpgradeCode="04E862FA-012F-4D5B-9238-C493038EDEE3"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <SummaryInformation Description="Shows keyboard shortcuts as an on-screen overlay" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Icon shown in Settings > Apps and on the Start menu shortcut. -->
+    <Icon Id="AppIcon.ico" SourceFile="$(AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/CadConsultants/KeyComboOverlay" />
+
+    <!-- ProgramFiles6432Folder = Program Files for x64/arm64 packages, Program Files (x86) for x86. -->
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="Key Combo Overlay" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component>
+        <File Id="KeyComboOverlayExe" Source="$(AppPublishDir)KeyComboOverlay.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut"
+                    Directory="ProgramMenuFolder"
+                    Name="Key Combo Overlay"
+                    Description="Shows keyboard shortcuts as an on-screen overlay"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="AppIcon.ico"
+                    Advertise="yes" />
+        </File>
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="Key Combo Overlay">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+  </Package>
+</Wix>

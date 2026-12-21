@@ -3,6 +3,8 @@ bin/
 obj/
 publish/
 publish-standalone/
+artifacts/
+TestResults/
 
 # Visual Studio / Rider / VS Code user state
 .vs/

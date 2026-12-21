@@ -182,8 +182,15 @@ public sealed class AppSettings
     }
 
     // ---- Persistence ----------------------------------------------------------------
-    public static string FilePath { get; } = Path.Combine(
+    /// <summary>
+    /// %APPDATA%\KeyComboOverlay\settings.json, unless the KEYCOMBO_SETTINGS environment variable names
+    /// another file (used by the smoke tests so they never touch the user's settings).
+    /// </summary>
+    public static string FilePath { get; } = SettingsPathOverride ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KeyComboOverlay", "settings.json");
+
+    public static string? SettingsPathOverride =>
+        Environment.GetEnvironmentVariable("KEYCOMBO_SETTINGS") is { Length: > 0 } p ? Path.GetFullPath(p) : null;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -195,32 +202,45 @@ public sealed class AppSettings
     };
 
     /// <summary>Loads settings; creates the file with defaults on first run. Returns defaults on error.</summary>
-    public static AppSettings Load(out string? error)
+    public static AppSettings Load(out string? error) => Load(FilePath, out error);
+
+    public static AppSettings Load(string path, out string? error)
     {
         error = null;
         try
         {
-            if (!File.Exists(FilePath))
+            if (!File.Exists(path))
             {
                 var d = new AppSettings();
-                d.Save();
+                d.Save(path);
                 return d;
             }
-            var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), JsonOptions) ?? new AppSettings();
-            s.Normalize();
+            var s = FromJson(File.ReadAllText(path));
             return s;
         }
         catch (Exception ex)
         {
-            error = $"Could not read {FilePath}:\n{ex.Message}\n\nDefault settings are being used.";
+            error = $"Could not read {path}:\n{ex.Message}\n\nDefault settings are being used.";
             return new AppSettings();
         }
     }
 
-    public void Save()
+    public void Save() => Save(FilePath);
+
+    public void Save(string path)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, JsonOptions));
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        File.WriteAllText(path, ToJson());
+    }
+
+    public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
+
+    /// <summary>Parses settings JSON (comments and trailing commas allowed) and normalizes the values.</summary>
+    public static AppSettings FromJson(string json)
+    {
+        var s = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+        s.Normalize();
+        return s;
     }
 
     public AppSettings Clone() =>
