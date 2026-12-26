@@ -162,3 +162,4 @@ App files in `KeyComboOverlay/`:
 | `AppSettings.cs` | Settings model, JSON load and save, settings-window metadata |
 | `SettingsForm.cs` | Settings editor with live preview |
 | `TrayContext.cs` | Tray icon, menu, Start with Windows |
+
